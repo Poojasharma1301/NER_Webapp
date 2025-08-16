@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Entity Recognition App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --radius: 12px;
+      --shadow: 0 20px 60px -10px rgba(0,0,0,0.25);
+      --transition: 0.35s cubic-bezier(.4,.2,.2,1);
+      --glass-bg: rgba(255,255,255,0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Roboto', system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+      min-height: 100vh;
+      background: 
+        linear-gradient(135deg, rgba(22,28,51,0.7) 0%, rgba(55,62,107,0.7) 60%),
+        url('https://images.unsplash.com/photo-1503264116251-35a269479413?auto=format&fit=crop&w=1650&q=80') center/cover no-repeat fixed;
+      color: #eef2fb;
+      display: flex;
+      align-items: center;
+      padding: 2rem;
+    }
+
+    .container {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      margin: auto;
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 2.5rem 2rem 3rem;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: var(--transition);
+    }
+
+    .container::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 30% 40%, rgba(255,255,255,0.06), transparent 60%);
+      pointer-events: none;
+    }
+
+    h1 {
+      text-align: center;
+      margin: 0 0 6px;
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-weight: 300;
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.5px;
+    }
+
+    form {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+      animation: fadeInUp 0.8s ease both;
+    }
+
+    label {
+      font-weight: 500;
+      margin-bottom: 4px;
+      display: inline-block;
+      color: #e3e8ff;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      padding: 16px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.06);
+      color: #f0f7ff;
+      font-size: 1rem;
+      resize: vertical;
+      outline: none;
+      transition: all 0.25s ease;
+      position: relative;
+      backdrop-filter: blur(6px);
+      font-family: 'Roboto', monospace;
+    }
+
+    textarea::placeholder {
+      color: rgba(255,255,255,0.6);
+    }
+
+    textarea:focus {
+      border-color: #7dd3fc;
+      box-shadow: 0 0 24px rgba(125,211,252,0.45);
+    }
+
+    .btn {
+      align-self: center;
+      padding: 14px 32px;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg,#6e8efb,#a777e3);
+      color: white;
+      letter-spacing: 0.6px;
+      transition: transform .3s ease, filter .3s ease;
+      display: inline-flex;
+      gap: 8px;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+
+    .btn:hover {
+      transform: scale(1.03);
+      filter: brightness(1.07);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn .ripple {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      pointer-events: none;
+      opacity: 0.5;
+      background: rgba(255,255,255,0.4);
+      animation: ripple 0.6s linear;
+    }
+
+    .output {
+      margin-top: 1.75rem;
+      animation: fadeIn 0.9s ease both;
+    }
+
+    .entities-wrapper {
+      background: rgba(255,255,255,0.1);
+      padding: 16px 18px;
+      border-radius: 10px;
+      font-size: 1rem;
+      line-height: 1.5;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #eef2fb;
+      word-break: break-word;
+    }
+
+    .entity {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      margin: 4px 4px 4px 0;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9em;
+      position: relative;
+      overflow: hidden;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.28);
+      backdrop-filter: blur(4px);
+      transition: transform .3s ease, box-shadow .3s ease;
+      opacity: 1; /* always visible */
+      color: #1f2630;
+    }
+
+    .entity:not([data-type]) { background: rgba(255,255,255,0.12); }
+
+    .entity[data-type="PERSON"] {
+      background: rgba(255,224,178,0.9);
+      border-color: #ffb74d;
+    }
+    .entity[data-type="ORG"], .entity[data-type="ORGANIZATION"] {
+      background: rgba(200,230,201,0.9);
+      border-color: #81c784;
+    }
+    .entity[data-type="LOC"], .entity[data-type="LOCATION"] {
+      background: rgba(244,187,208,0.9);
+      border-color: #ec407a;
+    }
+    .entity[data-type="MISC"] {
+      background: rgba(209,196,233,0.9);
+      border-color: #7e57c2;
+    }
+    .entity[data-type="TECH"] {
+      background: rgba(232,245,233,0.9);
+      border-color: #1b5e20;
+    }
+    .entity[data-type="BRAND"] {
+      background: rgba(255,243,224,0.9);
+      border-color: #ef6c00;
+    }
+    .entity[data-type="ANIMAL"] {
+      background: rgba(197,225,165,0.9);
+      border-color: #8bc34a;
+    }
+
+    .entity .label {
+      background: rgba(0,0,0,0.06);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.55em;
+      margin-left: 6px;
+      opacity: 0.85;
+      color: #222;
+    }
+
+    .token-inline {
+      display: inline;
+      margin-right: 4px;
+      color: #e8ecf8;
+      font-weight: 500;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes ripple {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    @media (max-width: 900px) {
+      .container { padding: 2rem 1.25rem; }
+      h1 { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" aria-label="Named Entity Recognition Interface">
+    <h1>🔍 <span>Entity Recognition</span> 🔍</h1>
+    <div class="subtitle">Type your text below and hit Analyze to see entities</div>
+
+    <form id="ner-form" method="POST" novalidate>
+      <label for="text"><strong>Enter your text:</strong></label>
+      <textarea name="text" id="text" placeholder="Type or paste here..." required>{{ text | default('') }}</textarea>
+      <button type="submit" class="btn" id="analyze-btn">
+        Analyze
+        <span aria-hidden="true" style="font-size:1.1em;"></span>
+      </button>
+    </form>
+
+    {% if entities %}
+    <div class="output" id="result-section">
+      <h3 style="margin-top:0;">📄 Recognized Entities:</h3>
+      <div class="entities-wrapper" id="entities-display">
+        <p style="margin:0;">
+          {% for token, tag in entities %}
+            {% if tag and tag != 'O' %}
+              <span class="entity" data-type="{{ tag|upper }}">
+                {{ token }}
+                <span class="label">{{ tag }}</span>
+              </span>
+            {% else %}
+              <span class="token-inline">{{ token }}</span>
+            {% endif %}
+          {% endfor %}
+        </p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <script>
+    // Ripple effect on button
+    document.getElementById('analyze-btn')?.addEventListener('click', function(e) {
+      const btn = e.currentTarget;
+      const rect = btn.getBoundingClientRect();
+      const circle = document.createElement('span');
+      const size = Math.max(rect.width, rect.height);
+      const x = e.clientX - rect.left - size / 2;
+      const y = e.clientY - rect.top - size / 2;
+      circle.classList.add('ripple');
+      circle.style.width = circle.style.height = size + 'px';
+      circle.style.left = x + 'px';
+      circle.style.top = y + 'px';
+      btn.appendChild(circle);
+      setTimeout(() => {
+        circle.remove();
+      }, 600);
+    });
+
+    // Scroll to results if they exist
+    window.addEventListener('DOMContentLoaded', () => {
+      const output = document.getElementById('result-section');
+      if (output) {
+        setTimeout(() => {
+          output.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 150);
+      }
+    });
+  </script>
+</body>
+</html>
